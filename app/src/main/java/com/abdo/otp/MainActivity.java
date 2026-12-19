@@ -25,9 +25,15 @@ import android.widget.Toast;
 import android.net.Uri;
 
 public class MainActivity extends Activity {
-    private final int BG = Color.rgb(16,16,16);
-    private final int PANEL = Color.rgb(24,39,67);
-    private final int GREEN = Color.rgb(28,110,78);
+    private int BG = Color.rgb(16,16,16);
+    private int PANEL = Color.rgb(24,39,67);
+    private int GREEN = Color.rgb(28,110,78);
+    private int TEXT = Color.WHITE;
+    private int INPUT = Color.rgb(38,38,38);
+    private LinearLayout rootPage, headerBar;
+    private TextView brandTitle, brandNote;
+    private Button themeButton;
+    private boolean nightMode = true;
     private WebView web;
     private EditText address;
     private TextView status;
@@ -38,28 +44,44 @@ public class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
+        setTheme(com.abdo.otp.R.style.AppTheme);
         prefs = getSharedPreferences("browser", MODE_PRIVATE);
+        nightMode = prefs.getBoolean("night_mode", true);
+        applyPalette();
         CookieManager.getInstance().setAcceptCookie(true);
 
         LinearLayout page = new LinearLayout(this);
+        rootPage = page;
         page.setOrientation(LinearLayout.VERTICAL);
         page.setBackgroundColor(BG);
 
         LinearLayout header = new LinearLayout(this);
+        headerBar = header;
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setPadding(dp(8), dp(8), dp(8), dp(8));
         header.setBackgroundColor(PANEL);
 
-        TextView brand = new TextView(this);
-        brand.setText("ABDO OTP");
-        brand.setTextColor(Color.WHITE);
-        brand.setTextSize(25);
-        brand.setTypeface(null, Typeface.BOLD);
-        brand.setGravity(Gravity.CENTER);
-        header.addView(brand, new LinearLayout.LayoutParams(0, dp(46), 1));
-        Button id = button("🆔 ID"), cookies = button("🍪 Cookies");
-        Button save = button("💾 Save"), clear = button("🧹 Clear"), menu = button("☰");
-        header.addView(id); header.addView(cookies); header.addView(save); header.addView(clear); header.addView(menu);
+        LinearLayout brandBox = new LinearLayout(this);
+        brandBox.setOrientation(LinearLayout.VERTICAL);
+        brandBox.setGravity(Gravity.CENTER);
+        brandTitle = new TextView(this);
+        brandTitle.setText("Fb ABDO");
+        brandTitle.setTextColor(TEXT);
+        brandTitle.setTextSize(23);
+        brandTitle.setTypeface(null, Typeface.BOLD);
+        brandTitle.setGravity(Gravity.CENTER);
+        brandNote = new TextView(this);
+        brandNote.setText("متصفح غير رسمي");
+        brandNote.setTextColor(Color.LTGRAY);
+        brandNote.setTextSize(10);
+        brandNote.setGravity(Gravity.CENTER);
+        brandBox.addView(brandTitle);
+        brandBox.addView(brandNote);
+        header.addView(brandBox, new LinearLayout.LayoutParams(0, dp(46), 1));
+        Button id = button("معلومات"), cookies = button("Cookies");
+        Button save = button("حفظ"), clear = button("مسح"), menu = button("☰");
+        themeButton = button(nightMode ? "☀ نهاري" : "☾ ليلي");
+        header.addView(themeButton); header.addView(id); header.addView(cookies); header.addView(save); header.addView(clear); header.addView(menu);
         page.addView(header, new LinearLayout.LayoutParams(-1, dp(62)));
 
         LinearLayout urlRow = new LinearLayout(this);
@@ -72,7 +94,7 @@ public class MainActivity extends Activity {
         address.setHint("اكتب عنوان الموقع أو ابحث");
         address.setTextSize(15);
         address.setPadding(dp(12), 0, dp(12), 0);
-        address.setBackgroundColor(Color.rgb(38,38,38));
+        address.setBackgroundColor(INPUT);
         address.setImeOptions(EditorInfo.IME_ACTION_GO);
         urlRow.addView(address, new LinearLayout.LayoutParams(0, dp(46), 1));
         Button go = button("اذهب");
@@ -124,7 +146,7 @@ public class MainActivity extends Activity {
         page.addView(web, new LinearLayout.LayoutParams(-1, 0, 1));
 
         status = new TextView(this);
-        status.setText("ABDO OTP");
+        status.setText("Fb ABDO — متصفح غير رسمي");
         status.setTextColor(Color.LTGRAY);
         status.setTextSize(12);
         status.setPadding(dp(12), dp(5), dp(12), dp(5));
@@ -141,14 +163,41 @@ public class MainActivity extends Activity {
         save.setOnClickListener(v -> saveCurrentPage());
         clear.setOnClickListener(v -> confirmClear());
         menu.setOnClickListener(v -> showMenu());
+        themeButton.setOnClickListener(v -> {
+            nightMode = !nightMode;
+            prefs.edit().putBoolean("night_mode", nightMode).apply();
+            applyPalette();
+        });
         String last = prefs.getString("last_url", "https://www.facebook.com/");
         if (!isFacebookUrl(last)) last = "https://www.facebook.com/";
         web.loadUrl(last);
     }
 
+    private void applyPalette() {
+        if (nightMode) {
+            BG = Color.rgb(16,16,16); PANEL = Color.rgb(20,39,72);
+            GREEN = Color.rgb(25,91,210); TEXT = Color.WHITE; INPUT = Color.rgb(38,38,38);
+        } else {
+            BG = Color.rgb(245,247,251); PANEL = Color.rgb(222,234,250);
+            GREEN = Color.rgb(25,91,190); TEXT = Color.rgb(25,35,52); INPUT = Color.WHITE;
+        }
+        if (rootPage != null) {
+            rootPage.setBackgroundColor(BG);
+            headerBar.setBackgroundColor(PANEL);
+            brandTitle.setTextColor(TEXT);
+            brandNote.setTextColor(nightMode ? Color.LTGRAY : Color.DKGRAY);
+            address.setTextColor(TEXT);
+            address.setHintTextColor(nightMode ? Color.LTGRAY : Color.GRAY);
+            address.setBackgroundColor(INPUT);
+            status.setTextColor(nightMode ? Color.LTGRAY : Color.DKGRAY);
+            themeButton.setText(nightMode ? "☀ نهاري" : "☾ ليلي");
+            themeButton.setBackgroundTintList(android.content.res.ColorStateList.valueOf(GREEN));
+        }
+    }
+
     private Button button(String label) {
         Button b = new Button(this);
-        b.setText(label); b.setTextColor(Color.WHITE); b.setTextSize(11);
+        b.setText(label); b.setTextColor(Color.WHITE); b.setTextSize(10);
         b.setAllCaps(false); b.setTypeface(null, Typeface.BOLD);
         b.setPadding(dp(3), 0, dp(3), 0);
         b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(GREEN));
